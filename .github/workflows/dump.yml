@@ -66,6 +66,8 @@ jobs:
           head -c 64 "$META" | xxd
           echo '--- 4 byte pertama, harus af 1b b1 fa ---'
           head -c 4 "$META" | xxd
+          echo '--- file lain di folder yang sama ---'
+          ls -l "$(dirname "$META")"
 
       - name: Setup .NET (Il2CppDumper butuh .NET 6)
         uses: actions/setup-dotnet@v4
