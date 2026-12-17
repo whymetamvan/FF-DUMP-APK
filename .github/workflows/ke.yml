@@ -1,0 +1,171 @@
+name: Extract APK Contents
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: 'URL APK'
+        required: true
+        default: 'https://github.com/whymetamvan/FF-DUMP-APK/releases/download/apk-20261217-040614/free-fire-1-135-1.apk'
+      target_dir:
+        description: 'Folder di repo untuk hasil extract'
+        required: true
+        default: 'dump/free-fire-1-135-1'
+      push_mode:
+        description: 'Cara push: direct (langsung ke main) atau pr (buat branch + PR ke main)'
+        required: true
+        type: choice
+        default: direct
+        options:
+          - direct
+          - pr
+      include_raw_apk:
+        description: 'Simpan juga file APK asli? (true/false)'
+        required: true
+        type: choice
+        default: 'false'
+        options:
+          - 'false'
+          - 'true'
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Git LFS
+        run: |
+          git lfs install
+          git lfs track "*.so" "*.obb" "*.pak" "*.dat" "*.apk" "*.bin"
+          git add .gitattributes
+
+      - name: Download APK
+        run: |
+          mkdir -p work
+          URL="${{ github.event.inputs.source_url }}"
+          NAME=$(basename "$URL")
+          echo "Downloading: $URL"
+          curl -L --retry 3 --retry-delay 5 -o "work/$NAME" "$URL"
+          ls -lh work/
+          file work/* || true
+
+      - name: Extract APK contents
+        run: |
+          OUT_DIR="${{ github.event.inputs.target_dir }}"
+          mkdir -p "$OUT_DIR"
+
+          SRC=$(ls work/*.apk | head -1)
+          echo "Extracting: $SRC"
+
+          # Extract semua isi APK (lib, assets, res, META-INF, classes.dex, dll)
+          unzip -o "$SRC" -d "$OUT_DIR/_contents"
+
+          echo "=== Top-level contents ==="
+          ls -la "$OUT_DIR/_contents"
+
+      - name: Organize result
+        run: |
+          OUT_DIR="${{ github.event.inputs.target_dir }}"
+
+          # Pisahkan folder utama biar rapi
+          for d in lib assets res META-INF; do
+            if [ -d "$OUT_DIR/_contents/$d" ]; then
+              mv "$OUT_DIR/_contents/$d" "$OUT_DIR/$d"
+            fi
+          done
+
+          # File di root APK (classes.dex, AndroidManifest.xml, resources.arsc, dll)
+          find "$OUT_DIR/_contents" -maxdepth 1 -type f -exec mv {} "$OUT_DIR/" \; || true
+
+          # Hapus folder _contents kalau sudah kosong
+          rm -rf "$OUT_DIR/_contents"
+
+          # Opsional: simpan APK asli
+          if [ "${{ github.event.inputs.include_raw_apk }}" = "true" ]; then
+            mkdir -p "$OUT_DIR/_apk"
+            cp work/*.apk "$OUT_DIR/_apk/" || true
+          fi
+
+          echo "=== Hasil akhir ==="
+          find "$OUT_DIR" -maxdepth 2 -type d | sort
+          echo "--- Total size ---"
+          du -sh "$OUT_DIR"
+          echo "--- File count ---"
+          find "$OUT_DIR" -type f | wc -l
+
+      - name: Add .gitattributes for binaries
+        run: |
+          OUT_DIR="${{ github.event.inputs.target_dir }}"
+          cat > "$OUT_DIR/.gitattributes" <<'EOF'
+          *.so binary
+          *.obb binary
+          *.pak binary
+          *.dat binary
+          *.bin binary
+          *.dex binary
+          *.arsc binary
+          *.png binary
+          *.jpg binary
+          *.webp binary
+          *.mp3 binary
+          *.ogg binary
+          *.wav binary
+          *.ttf binary
+          *.otf binary
+          EOF
+
+      - name: Commit to main (direct mode)
+        if: ${{ github.event.inputs.push_mode == 'direct' }}
+        run: |
+          OUT_DIR="${{ github.event.inputs.target_dir }}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git checkout main
+
+          git add "$OUT_DIR"
+          git commit -m "Extract APK contents: $(basename ${{ github.event.inputs.source_url }}) [skip ci]" || {
+            echo "Nothing to commit";
+            exit 0;
+          }
+
+          git push origin main
+
+      - name: Push branch + open PR (pr mode)
+        if: ${{ github.event.inputs.push_mode == 'pr' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          OUT_DIR="${{ github.event.inputs.target_dir }}"
+          BRANCH="apk-extract-$(date +%Y%m%d-%H%M%S)"
+          SRC_NAME=$(basename "${{ github.event.inputs.source_url }}")
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git checkout -b "$BRANCH"
+
+          git add "$OUT_DIR"
+          git commit -m "Extract APK contents: $SRC_NAME [skip ci]" || {
+            echo "Nothing to commit";
+            exit 0;
+          }
+
+          git push origin "$BRANCH"
+
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "Extract APK: $SRC_NAME" \
+            --body "Auto-generated from ${{ github.event.inputs.source_url }}" \
+            || echo "PR creation skipped (maybe already exists)"
