@@ -12,10 +12,14 @@ on:
       dumper_version:
         description: 'Versi Il2CppDumper'
         default: '6.7.40'
+      filters:
+        description: 'Filter nama class, pisahkan dengan koma'
+        default: 'd.l.l,d.l.m,d.l.n'
   push:
     branches: [main]
     paths:
       - 'dump/free-fire-1-135-1/**'
+      - 'tools/extract_offsets.py'
       - '.github/workflows/dump.yml'
 
 permissions:
@@ -30,6 +34,7 @@ env:
   META_PATH: dump/free-fire-1-135-1/assets/bin/Data/Managed/Metadata/global-metadata.dat
   OUT_DIR: out
   DUMPER_VERSION: 6.7.40
+  FILTERS: d.l.l,d.l.m,d.l.n
 
 jobs:
   dump:
@@ -58,22 +63,42 @@ jobs:
           dotnet-version: '6.0.x'
 
       - name: Download Il2CppDumper
+        id: dumper
         run: |
           VER="${{ github.event.inputs.dumper_version || env.DUMPER_VERSION }}"
           URL="https://github.com/Perfare/Il2CppDumper/releases/download/v${VER}/Il2CppDumper-net6-v${VER}.zip"
-          curl -fsSL "$URL" -o /tmp/dumper.zip || {
-            echo "::error::Gagal unduh $URL — cek nama asset di halaman release"
-            exit 1
-          }
-          mkdir -p /tmp/dumper && unzip -oq /tmp/dumper.zip -d /tmp/dumper
-          chmod +x /tmp/dumper/Il2CppDumper
-          /tmp/dumper/Il2CppDumper --help 2>&1 | head -20 || true
+          echo "GET $URL"
+          curl -fsSL -o /tmp/dumper.zip "$URL"
+          file /tmp/dumper.zip
+          unzip -l /tmp/dumper.zip | head -30
+
+          rm -rf /tmp/dumper && mkdir -p /tmp/dumper
+          unzip -oq /tmp/dumper.zip -d /tmp/dumper
+          echo '--- isi /tmp/dumper ---'
+          find /tmp/dumper -maxdepth 3 -type f -printf '%M %s %p\n'
+
+          BIN="$(find /tmp/dumper -type f \( -name 'Il2CppDumper' -o -name 'Il2CppDumper.dll' \) | head -1)"
+          [ -n "$BIN" ] || { echo '::error::Binary Il2CppDumper tidak ada di dalam zip'; exit 1; }
+          echo "BIN=$BIN" >> "$GITHUB_OUTPUT"
+          if [ "${BIN##*.}" = "dll" ]; then
+            echo "MODE=dotnet" >> "$GITHUB_OUTPUT"
+          else
+            chmod +x "$BIN"
+            echo "MODE=direct" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Run Il2CppDumper
         run: |
+          BIN="${{ steps.dumper.outputs.BIN }}"
           mkdir -p "$OUT_DIR"
-          /tmp/dumper/Il2CppDumper "${{ steps.paths.outputs.so }}" "${{ steps.paths.outputs.meta }}" "$OUT_DIR" || \
-            dotnet /tmp/dumper/Il2CppDumper.dll "${{ steps.paths.outputs.so }}" "${{ steps.paths.outputs.meta }}" "$OUT_DIR"
+          if [ "${{ steps.dumper.outputs.MODE }}" = "dotnet" ]; then
+            dotnet "$BIN" "${{ steps.paths.outputs.so }}" "${{ steps.paths.outputs.meta }}" "$OUT_DIR"
+          else
+            (cd "$(dirname "$BIN")" && "$BIN" \
+              "$GITHUB_WORKSPACE/${{ steps.paths.outputs.so }}" \
+              "$GITHUB_WORKSPACE/${{ steps.paths.outputs.meta }}" \
+              "$GITHUB_WORKSPACE/$OUT_DIR")
+          fi
           ls -lh "$OUT_DIR"
 
       - name: Setup Python
@@ -83,21 +108,24 @@ jobs:
 
       - name: Build offsets.json
         run: |
+          ARGS=""
+          IFS=',' read -ra LIST <<< "${{ github.event.inputs.filters || env.FILTERS }}"
+          for c in "${LIST[@]}"; do
+            ARGS="$ARGS --filter $(echo "$c" | xargs)"
+          done
           python tools/extract_offsets.py \
             --dump "$OUT_DIR/dump.cs" \
             --script "$OUT_DIR/script.json" \
             --out "$OUT_DIR/offsets.json" \
-            --filter 'd.l.l' \
-            --filter 'd.l.m' \
-            --filter 'd.l.n'
+            $ARGS
           echo '--- ringkasan ---'
           python - <<'PY'
-          import json,os
-          d=json.load(open('out/offsets.json'))
-          print('classes:',len(d))
-          for k,v in list(d.items())[:10]:
-              print(k, len(v.get('fields',[])), 'fields')
-          print('size:', os.path.getsize('out/offsets.json'),'bytes')
+          import json, os
+          d = json.load(open('out/offsets.json'))
+          print('classes:', len(d))
+          for k, v in list(d.items())[:10]:
+              print(k, len(v.get('fields', [])), 'fields,', len(v.get('methods', [])), 'methods')
+          print('size:', os.path.getsize('out/offsets.json'), 'bytes')
           PY
 
       - name: Commit hasil dump
