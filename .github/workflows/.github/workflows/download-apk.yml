@@ -1,0 +1,95 @@
+name: Download APK + OBB
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'URL APK'
+        required: true
+        default: 'https://github.com/whymetamvan/FF-DUMP-APK/releases/download/apk-20261217-041020/free-fire-1-135-1.apk'
+      obb_url:
+        description: 'URL OBB (opsional, pisahkan dengan koma jika lebih dari satu)'
+        required: false
+        default: ''
+      target_branch:
+        description: 'Branch tujuan push'
+        required: true
+        default: 'apk-dump'
+      target_dir:
+        description: 'Folder di repo untuk simpan file'
+        required: true
+        default: 'dump/free-fire-1-135-1'
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Git LFS
+        run: |
+          git lfs install
+          git lfs track "*.apk" "*.obb"
+          git add .gitattributes
+
+      - name: Download APK
+        run: |
+          OUT_DIR="${{ github.event.inputs.target_dir }}"
+          mkdir -p "$OUT_DIR"
+
+          APK_URL="${{ github.event.inputs.apk_url }}"
+          APK_NAME=$(basename "$APK_URL")
+          echo "Downloading APK: $APK_URL"
+          curl -L --retry 3 --retry-delay 5 -o "$OUT_DIR/$APK_NAME" "$APK_URL"
+          ls -lh "$OUT_DIR/$APK_NAME"
+
+      - name: Download OBB (jika ada)
+        if: ${{ github.event.inputs.obb_url != '' }}
+        run: |
+          OUT_DIR="${{ github.event.inputs.target_dir }}"
+          IFS=',' read -ra URLS <<< "${{ github.event.inputs.obb_url }}"
+          for url in "${URLS[@]}"; do
+            url=$(echo "$url" | xargs)  # trim spasi
+            [ -z "$url" ] && continue
+            name=$(basename "$url")
+            echo "Downloading OBB: $url"
+            curl -L --retry 3 --retry-delay 5 -o "$OUT_DIR/$name" "$url"
+            ls -lh "$OUT_DIR/$name"
+          done
+
+      - name: Verify files
+        run: |
+          OUT_DIR="${{ github.event.inputs.target_dir }}"
+          echo "Files in $OUT_DIR:"
+          ls -lh "$OUT_DIR"
+          file "$OUT_DIR"/* || true
+
+      - name: Commit and push
+        run: |
+          OUT_DIR="${{ github.event.inputs.target_dir }}"
+          BRANCH="${{ github.event.inputs.target_branch }}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # Buat atau pindah ke branch target
+          if git ls-remote --heads origin "$BRANCH" | grep -q "$BRANCH"; then
+            git checkout "$BRANCH"
+          else
+            git checkout -b "$BRANCH"
+          fi
+
+          git add "$OUT_DIR" .gitattributes
+          git commit -m "Add APK/OBB: ${{ github.event.inputs.apk_url }} [skip ci]" || {
+            echo "Nothing to commit";
+            exit 0;
+          }
+
+          git push origin "$BRANCH"
