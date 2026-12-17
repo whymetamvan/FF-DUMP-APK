@@ -57,6 +57,16 @@ jobs:
             ls -l "$f"
           done
 
+      - name: Inspect metadata header
+        run: |
+          META="${{ steps.paths.outputs.meta }}"
+          echo '--- ukuran ---'
+          ls -l "$META"
+          echo '--- 64 byte pertama (hex) ---'
+          head -c 64 "$META" | xxd
+          echo '--- 4 byte pertama, harus af 1b b1 fa ---'
+          head -c 4 "$META" | xxd
+
       - name: Setup .NET (Il2CppDumper butuh .NET 6)
         uses: actions/setup-dotnet@v4
         with:
@@ -92,12 +102,12 @@ jobs:
           BIN="${{ steps.dumper.outputs.BIN }}"
           mkdir -p "$OUT_DIR"
           if [ "${{ steps.dumper.outputs.MODE }}" = "dotnet" ]; then
-            dotnet "$BIN" "${{ steps.paths.outputs.so }}" "${{ steps.paths.outputs.meta }}" "$OUT_DIR"
+            dotnet "$BIN" "${{ steps.paths.outputs.so }}" "${{ steps.paths.outputs.meta }}" "$OUT_DIR" < /dev/null
           else
             (cd "$(dirname "$BIN")" && "$BIN" \
               "$GITHUB_WORKSPACE/${{ steps.paths.outputs.so }}" \
               "$GITHUB_WORKSPACE/${{ steps.paths.outputs.meta }}" \
-              "$GITHUB_WORKSPACE/$OUT_DIR")
+              "$GITHUB_WORKSPACE/$OUT_DIR" < /dev/null)
           fi
           ls -lh "$OUT_DIR"
 
