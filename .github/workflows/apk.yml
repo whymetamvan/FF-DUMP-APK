@@ -1,0 +1,116 @@
+name: Split APK + OBB
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: 'URL file (APK / XAPK / APKS / ZIP yang berisi APK+OBB)'
+        required: true
+        default: 'https://github.com/whymetamvan/FF-DUMP-APK/releases/download/apk-20261217-040614/free-fire-1-135-1.apk'
+      target_branch:
+        description: 'Branch tujuan push'
+        required: true
+        default: 'apk-obb-split'
+      target_dir:
+        description: 'Folder di repo untuk hasil'
+        required: true
+        default: 'dump/free-fire-1-135-1'
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Git LFS
+        run: |
+          git lfs install
+          git lfs track "*.apk" "*.obb" "*.zip"
+          git add .gitattributes
+
+      - name: Download source file
+        run: |
+          mkdir -p work
+          URL="${{ github.event.inputs.source_url }}"
+          NAME=$(basename "$URL")
+          echo "Downloading: $URL"
+          curl -L --retry 3 --retry-delay 5 -o "work/$NAME" "$URL"
+          ls -lh work/
+          file work/* || true
+
+      - name: Detect file type & split APK + OBB
+        id: split
+        run: |
+          OUT_DIR="${{ github.event.inputs.target_dir }}"
+          mkdir -p "$OUT_DIR/apk" "$OUT_DIR/obb"
+
+          SRC=$(ls work/* | head -1)
+          echo "Source file: $SRC"
+
+          # Cek apakah file adalah ZIP/APK/XAPK/APKS (semua berbasis zip)
+          if unzip -l "$SRC" > /dev/null 2>&1; then
+            echo "File is a ZIP-based archive (APK/XAPK/APKS/ZIP). Inspecting..."
+
+            # --- Kasus 1: XAPK / APKS / ZIP berisi APK + OBB ---
+            if unzip -l "$SRC" | grep -qiE '\.obb$'; then
+              echo ">> Terdeteksi OBB di dalam archive (XAPK/APKS style)"
+              mkdir -p work/unpacked
+              unzip -o "$SRC" -d work/unpacked
+
+              # Ambil semua APK
+              find work/unpacked -iname "*.apk" -exec cp {} "$OUT_DIR/apk/" \;
+              # Ambil semua OBB
+              find work/unpacked -iname "*.obb" -exec cp {} "$OUT_DIR/obb/" \;
+
+            # --- Kasus 2: APK biasa, cek OBB di dalam assets/ ---
+            else
+              echo ">> Tidak ada .obb di root archive. Menganggap ini APK biasa."
+              # Cek apakah ada OBB tersembunyi di dalam APK (di assets/)
+              if unzip -l "$SRC" | grep -qiE 'assets/.*\.obb'; then
+                echo ">> Ditemukan OBB di dalam assets/ APK"
+                mkdir -p work/apk_contents
+                unzip -o "$SRC" -d work/apk_contents
+                find work/apk_contents -iname "*.obb" -exec cp {} "$OUT_DIR/obb/" \;
+                # APK tetap disimpan utuh (tanpa OBB di dalamnya tidak bisa dihapus dari APK asli,
+                # jadi kita simpan APK asli + OBB yang diekstrak)
+                cp "$SRC" "$OUT_DIR/apk/$(basename "$SRC")"
+              else
+                echo ">> Ini APK murni tanpa OBB. Menyimpan APK saja."
+                cp "$SRC" "$OUT_DIR/apk/$(basename "$SRC")"
+              fi
+            fi
+          else
+            echo ">> File bukan ZIP/APK. Menyimpan apa adanya."
+            cp "$SRC" "$OUT_DIR/apk/$(basename "$SRC")"
+          fi
+
+          echo "=== Hasil ==="
+          find "$OUT_DIR" -type f -exec ls -lh {} \;
+
+      - name: Commit and push
+        run: |
+          OUT_DIR="${{ github.event.inputs.target_dir }}"
+          BRANCH="${{ github.event.inputs.target_branch }}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --heads origin "$BRANCH" | grep -q "$BRANCH"; then
+            git checkout "$BRANCH"
+          else
+            git checkout -b "$BRANCH"
+          fi
+
+          git add "$OUT_DIR" .gitattributes
+          git commit -m "Split APK+OBB from: ${{ github.event.inputs.source_url }} [skip ci]" || {
+            echo "Nothing to commit";
+            exit 0;
+          }
+          git push origin "$BRANCH"
