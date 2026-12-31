@@ -1,0 +1,162 @@
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libcrashlytics.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libcrashlytics.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFirebaseCppApp-12_10_0.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFirebaseCppApp-12_10_0.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libCustomVideoPlayer.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libCustomVideoPlayer.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libmain.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libmain.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFirebaseCppMessaging.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFirebaseCppMessaging.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libcrashlytics-handler.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libcrashlytics-handler.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libGGP.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libGGP.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libffutil.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libffutil.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libdatastore_shared_counter.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libdatastore_shared_counter.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libanort.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libanort.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libanogs.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libanogs.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libandroidx.graphics.path.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libandroidx.graphics.path.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libil2cpp.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libil2cpp.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFirebaseCppCrashlytics.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFirebaseCppCrashlytics.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFirebaseCppAnalytics.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFirebaseCppAnalytics.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libharfbuzz.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libharfbuzz.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFFWebRequest.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFFWebRequest.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libunity_encoder_plugin.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libunity_encoder_plugin.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libmp3lame.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libmp3lame.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFirebaseCppTransport.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libFirebaseCppTransport.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libOpSysExtCamera2.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libOpSysExtCamera2.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libcrashlytics-common.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libcrashlytics-common.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libff_voice_engine.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libff_voice_engine.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libunity.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libunity.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libfreetype.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libfreetype.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libvodka.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libvodka.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/armeabi-v7a/libcrashlytics-trampoline.so
+source/dump/free-fire-1-135-1/lib/armeabi-v7a/libcrashlytics-trampoline.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libcrashlytics.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libcrashlytics.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libFirebaseCppApp-12_10_0.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libFirebaseCppApp-12_10_0.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libCustomVideoPlayer.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libCustomVideoPlayer.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libmain.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libmain.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libFirebaseCppMessaging.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libFirebaseCppMessaging.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libcrashlytics-handler.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libcrashlytics-handler.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libGGP.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libGGP.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libffutil.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libffutil.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libdatastore_shared_counter.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libdatastore_shared_counter.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libanort.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libanort.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libanogs.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libanogs.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libandroidx.graphics.path.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libandroidx.graphics.path.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libil2cpp.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libil2cpp.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libFirebaseCppCrashlytics.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libFirebaseCppCrashlytics.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libFirebaseCppAnalytics.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libFirebaseCppAnalytics.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libharfbuzz.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libharfbuzz.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libFFWebRequest.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libFFWebRequest.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libunity_encoder_plugin.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libunity_encoder_plugin.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libmp3lame.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libmp3lame.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libFirebaseCppTransport.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libFirebaseCppTransport.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libOpSysExtCamera2.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libOpSysExtCamera2.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libcrashlytics-common.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libcrashlytics-common.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libff_voice_engine.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libff_voice_engine.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libunity.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libunity.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libfreetype.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libfreetype.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libvodka.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libvodka.so: ASCII text
+
+FILE: source/dump/free-fire-1-135-1/lib/arm64-v8a/libcrashlytics-trampoline.so
+source/dump/free-fire-1-135-1/lib/arm64-v8a/libcrashlytics-trampoline.so: ASCII text
+
