@@ -14,54 +14,127 @@ concurrency:
 jobs:
   research:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     steps:
-      - name: Checkout Research Repository
+      # ==========================================
+      # 1. CHECKOUT SOURCE WITH GIT LFS
+      # ==========================================
+
+      - name: Checkout Source Repository
         uses: actions/checkout@v4
         with:
           repository: whymetamvan/FF-DUMP-APK
+          ref: main
           path: source
+          lfs: true
+          fetch-depth: 1
+
+      # ==========================================
+      # 2. CHECKOUT OUTPUT REPOSITORY
+      # ==========================================
 
       - name: Checkout Output Repository
         uses: actions/checkout@v4
         with:
           repository: whymetamvan/FF-DUMP-APK
+          ref: main
           path: output
           persist-credentials: true
+          fetch-depth: 1
+
+      # ==========================================
+      # 3. PYTHON
+      # ==========================================
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      # ==========================================
+      # 4. INSTALL TOOLS
+      # ==========================================
+
       - name: Install Analysis Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y binutils file unzip
 
-      - name: Run File Discovery
+          sudo apt-get install -y \
+            binutils \
+            file \
+            unzip \
+            jq
+
+      # ==========================================
+      # 5. VERIFY GIT LFS
+      # ==========================================
+
+      - name: Verify LFS Files
+        run: |
+          echo "=================================="
+          echo "       GIT LFS VERIFICATION"
+          echo "=================================="
+
+          FILE="source/dump/free-fire-1-135-1/lib/arm64-v8a/libil2cpp.so"
+
+          if [ -f "$FILE" ]; then
+            file "$FILE"
+
+            if head -c 100 "$FILE" | grep -q "git-lfs.github.com/spec"; then
+              echo "ERROR: File is still an LFS pointer."
+              exit 1
+            fi
+
+            echo "LFS verification passed."
+          else
+            echo "WARNING: libil2cpp.so not found."
+          fi
+
+      # ==========================================
+      # 6. FILE DISCOVERY
+      # ==========================================
+
+      - name: Scan All Files
         run: |
           python - <<'PY'
-          import os
           import json
           import hashlib
           from pathlib import Path
+          from datetime import datetime, timezone
 
-          root = Path("source/dump/free-fire-1-135-1")
-          results = []
+          ROOT = Path("source/dump/free-fire-1-135-1")
+          OUT = Path("output/research")
+
+          OUT.mkdir(parents=True, exist_ok=True)
 
           extensions = {
               ".so", ".dex", ".apk", ".xapk", ".obb",
               ".dat", ".json", ".xml", ".bundle",
-              ".bytes", ".bin", ".config"
+              ".bytes", ".bin", ".config", ".assets",
+              ".resS", ".resource"
           }
 
-          for path in root.rglob("*"):
+          records = []
+
+          if not ROOT.exists():
+              raise SystemExit(f"Source directory not found: {ROOT}")
+
+          for path in ROOT.rglob("*"):
               if not path.is_file():
                   continue
 
               try:
+                  size = path.stat().st_size
+                  ext = path.suffix.lower()
+
+                  if ext not in extensions and path.name not in {
+                      "AndroidManifest.xml",
+                      "resources.arsc",
+                      "apktool.yml"
+                  }:
+                      continue
+
                   digest = hashlib.sha256()
 
                   with path.open("rb") as f:
@@ -70,91 +143,257 @@ jobs:
                       ):
                           digest.update(chunk)
 
-                  results.append({
-                      "path": str(path.relative_to(root)),
+                  with path.open("rb") as f:
+                      header = f.read(128)
+
+                  is_lfs = (
+                      header.startswith(
+                          b"version https://git-lfs.github.com/spec"
+                      )
+                  )
+
+                  if path.name == "global-metadata.dat":
+                      category = "IL2CPP_METADATA"
+                  elif path.name.startswith("classes") and ext == ".dex":
+                      category = "ANDROID_DEX"
+                  elif ext == ".so":
+                      if "arm64-v8a" in path.parts:
+                          category = "NATIVE_ARM64"
+                      elif "armeabi-v7a" in path.parts:
+                          category = "NATIVE_ARM32"
+                      else:
+                          category = "NATIVE_LIBRARY"
+                  elif ext in {".apk", ".xapk", ".obb"}:
+                      category = "ANDROID_PACKAGE"
+                  elif "assets" in path.parts:
+                      category = "GAME_ASSET"
+                  elif ext in {".json", ".xml", ".config"}:
+                      category = "CONFIGURATION"
+                  else:
+                      category = "OTHER"
+
+                  records.append({
+                      "path": path.relative_to(ROOT).as_posix(),
                       "name": path.name,
-                      "extension": path.suffix.lower(),
-                      "size": path.stat().st_size,
-                      "sha256": digest.hexdigest()
+                      "extension": ext,
+                      "size_bytes": size,
+                      "sha256": digest.hexdigest(),
+                      "category": category,
+                      "git_lfs_pointer": is_lfs
                   })
 
-              except OSError:
-                  continue
+              except OSError as e:
+                  print(f"[SKIP] {path}: {e}")
 
-          results.sort(key=lambda x: x["path"])
+          records.sort(key=lambda x: x["path"])
 
-          os.makedirs("output/research", exist_ok=True)
+          report = {
+              "project": "Free Fire 1.135.1",
+              "generated_at": datetime.now(
+                  timezone.utc
+              ).isoformat(),
+              "total_files": len(records),
+              "files": records
+          }
 
-          with open(
-              "output/research/file_inventory.json",
-              "w",
+          (OUT / "file_inventory.json").write_text(
+              json.dumps(report, indent=2),
               encoding="utf-8"
-          ) as f:
-              json.dump(results, f, indent=2)
+          )
 
-          print("Total files:", len(results))
+          print("Total files:", len(records))
+          print("Inventory generated.")
           PY
+
+      # ==========================================
+      # 7. NATIVE LIBRARY ANALYSIS
+      # ==========================================
 
       - name: Analyze Native Libraries
         run: |
           mkdir -p output/research/native
 
+          REPORT="output/research/native/native_report.txt"
+
+          echo "FREE FIRE NATIVE LIBRARY ANALYSIS" > "$REPORT"
+          echo "==================================" >> "$REPORT"
+
           find source/dump/free-fire-1-135-1 \
             -type f -name '*.so' -print0 |
-          while IFS= read -r -d '' lib; do
-            name=$(basename "$lib")
+          while IFS= read -r -d '' LIB; do
 
             {
-              echo "FILE: $lib"
-              file "$lib"
-              readelf -h "$lib" 2>/dev/null || true
-              readelf -d "$lib" 2>/dev/null || true
               echo
-            } >> "output/research/native/native_report.txt"
+              echo "=================================="
+              echo "FILE: $LIB"
+              echo "=================================="
+
+              file "$LIB"
+
+              if head -c 100 "$LIB" | grep -q "git-lfs.github.com/spec"; then
+                echo "[WARNING] Git LFS pointer detected."
+                continue
+              fi
+
+              echo
+              echo "[ELF HEADER]"
+              readelf -h "$LIB" 2>&1 || true
+
+              echo
+              echo "[DEPENDENCIES]"
+              readelf -d "$LIB" 2>&1 || true
+
+              echo
+              echo "[EXPORTED SYMBOLS]"
+              readelf --dyn-syms --wide "$LIB" 2>&1 |
+                head -n 150 || true
+
+            } >> "$REPORT"
+
           done
 
-      - name: Generate Summary
+      # ==========================================
+      # 8. IL2CPP METADATA CHECK
+      # ==========================================
+
+      - name: Check IL2CPP Metadata
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+
+          root = Path("source/dump/free-fire-1-135-1")
+
+          results = []
+
+          for path in root.rglob("global-metadata.dat"):
+              with path.open("rb") as f:
+                  header = f.read(16)
+
+              results.append({
+                  "path": str(path.relative_to(root)),
+                  "size_bytes": path.stat().st_size,
+                  "git_lfs_pointer": header.startswith(
+                      b"version https://git-lfs.github.com/spec"
+                  ),
+                  "header_hex": header.hex()
+              })
+
+          out = Path("output/research")
+          out.mkdir(parents=True, exist_ok=True)
+
+          (out / "il2cpp_metadata.json").write_text(
+              json.dumps(results, indent=2),
+              encoding="utf-8"
+          )
+
+          print(json.dumps(results, indent=2))
+          PY
+
+      # ==========================================
+      # 9. GENERATE SUMMARY
+      # ==========================================
+
+      - name: Generate Analysis Report
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
+          from collections import Counter
 
-          files = json.loads(
-              Path("output/research/file_inventory.json")
-              .read_text(encoding="utf-8")
+          out = Path("output/research")
+
+          data = json.loads(
+              (out / "file_inventory.json").read_text(
+                  encoding="utf-8"
+              )
           )
 
-          groups = {}
+          files = data["files"]
 
-          for item in files:
-              ext = item["extension"] or "[no extension]"
-              groups.setdefault(ext, []).append(item)
+          categories = Counter(
+              item["category"] for item in files
+          )
+
+          pointers = [
+              item for item in files
+              if item["git_lfs_pointer"]
+          ]
 
           lines = [
-              "# Free Fire 1.135.1 Research Report",
+              "# Free Fire 1.135.1 Analysis",
               "",
               f"Total files: {len(files)}",
+              f"LFS pointers detected: {len(pointers)}",
+              "",
+              "## Category Summary",
               ""
           ]
 
-          for ext, items in sorted(groups.items()):
-              lines += [
-                  f"## {ext} ({len(items)})",
-                  ""
-              ]
+          for category, count in sorted(categories.items()):
+              lines.append(f"- {category}: {count}")
 
-              for item in items:
+          lines += [
+              "",
+              "## LFS Pointer Files",
+              ""
+          ]
+
+          for item in pointers:
+              lines.append(f"- `{item['path']}`")
+
+          lines += [
+              "",
+              "## Important Components",
+              ""
+          ]
+
+          important = [
+              "libil2cpp.so",
+              "libunity.so",
+              "libmain.so",
+              "global-metadata.dat",
+              "AndroidManifest.xml"
+          ]
+
+          for item in files:
+              if item["name"] in important:
                   lines.append(
                       f"- `{item['path']}` "
-                      f"({item['size']} bytes)"
+                      f"({item['size_bytes']} bytes)"
                   )
 
-              lines.append("")
+          (out / "analysis_report.md").write_text(
+              "\n".join(lines),
+              encoding="utf-8"
+          )
 
-          Path(
-              "output/research/analysis_report.md"
-          ).write_text("\n".join(lines), encoding="utf-8")
+          summary = {
+              "total_files": len(files),
+              "categories": dict(categories),
+              "lfs_pointer_count": len(pointers)
+          }
+
+          (out / "summary.json").write_text(
+              json.dumps(summary, indent=2),
+              encoding="utf-8"
+          )
+
+          print(json.dumps(summary, indent=2))
           PY
+
+      # ==========================================
+      # 10. GITHUB ACTION SUMMARY
+      # ==========================================
+
+      - name: Display Summary
+        run: |
+          cat output/research/analysis_report.md \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      # ==========================================
+      # 11. PUSH REPORTS
+      # ==========================================
 
       - name: Commit Reports
         working-directory: output
@@ -167,7 +406,7 @@ jobs:
 
           if ! git diff --cached --quiet; then
             git commit -m "Update Free Fire research reports"
-            git push
+            git push origin HEAD:main
           else
-            echo "No changes detected."
+            echo "No report changes."
           fi
