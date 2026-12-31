@@ -1,0 +1,13 @@
+{
+  "total_files": 4480,
+  "categories": {
+    "CONFIGURATION": 802,
+    "OTHER": 2,
+    "GAME_ASSET": 3618,
+    "IL2CPP_METADATA": 1,
+    "ANDROID_DEX": 3,
+    "NATIVE_ARM64": 27,
+    "NATIVE_ARM32": 27
+  },
+  "lfs_pointer_count": 0
+}
