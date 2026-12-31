@@ -1,0 +1,51 @@
+
+name: Free Fire File Scanner
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'dump/free-fire-1-135-1/**'
+      - 'tools/ff_scanner.py'
+      - '.github/workflows/ff-file-scanner.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ff-file-scanner
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Scanner
+        run: |
+          python tools/ff_scanner.py
+
+      - name: Commit Scanner Reports
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add scanner_output/
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Free Fire file analysis report"
+            git push
+          else
+            echo "No report changes."
+          fi
